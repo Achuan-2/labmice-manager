@@ -434,7 +434,7 @@
             default-first-option
             placeholder="请选择或输入小鼠品系"
             style="width: 100%"
-            @change="loadCandidateMice"
+            @change="handleProcessStrainChange"
           >
             <el-option v-for="strain in strainOptions" :key="strain" :label="strain" :value="strain" />
           </el-select>
@@ -462,6 +462,18 @@
                 </div>
               </div>
               <div class="candidate-filters">
+                <el-select
+                  v-model="candidateFilters.strain"
+                  filterable
+                  clearable
+                  placeholder="不筛选品系"
+                  aria-label="候选小鼠品系筛选"
+                  style="width: 160px"
+                  @change="loadCandidateMice"
+                >
+                  <el-option label="不筛选品系" value="" />
+                  <el-option v-for="strain in candidateStrainOptions" :key="strain" :label="strain" :value="strain" />
+                </el-select>
                 <el-select
                   v-model="candidateFilters.gender"
                   clearable
@@ -808,12 +820,19 @@ const candidateLoading = ref(false)
 const candidateMiceRaw = ref([])
 const selectedCandidateCodes = ref([])
 const candidateFilters = reactive({
+  strain: '',
   gender: '',
   ageOperator: '>=',
   ageWeeks: '',
   keyword: ''
 })
 let syncingCandidateSelection = false
+let candidateLoadId = 0
+
+const candidateStrainOptions = computed(() => [...new Set([
+  ...strainOptions.value,
+  processForm.strain
+].filter(Boolean))])
 
 const candidateMice = computed(() => {
   const keyword = candidateFilters.keyword.trim().toLowerCase()
@@ -858,14 +877,21 @@ const candidateFilterHint = computed(() => {
   const opText = opLabelMap[candidateFilters.ageOperator] || '大于等于'
   const ageText = candidateFilters.ageWeeks !== '' ? `、周龄 ${opText} ${candidateFilters.ageWeeks} 周` : ''
   const roomText = processForm.source_room ? `“${processForm.source_room}”鼠房内` : '所选鼠房内'
-  if (isAnyStrainRequest(processForm.strain)) {
-    return `${roomText}的“废鼠”按不限品系处理；可按性别${ageText}快速筛选`
-  }
-  return `展示${roomText}符合品系、性别${ageText}及未领取状态的候选小鼠`
+  const strainText = candidateFilters.strain ? `品系为“${candidateFilters.strain}”` : '不限品系'
+  return `展示${roomText}${strainText}、符合性别${ageText}及未领取状态的候选小鼠`
 })
 
 function isAnyStrainRequest(strain) {
-  return String(strain || '').trim() === '废鼠'
+  return ['废鼠', '废鼠无荧光'].includes(String(strain || '').trim())
+}
+
+function resetCandidateStrain() {
+  candidateFilters.strain = isAnyStrainRequest(processForm.strain) ? '' : processForm.strain.trim()
+}
+
+function handleProcessStrainChange() {
+  resetCandidateStrain()
+  loadCandidateMice()
 }
 
 function normalizeGender(gender) {
@@ -1023,11 +1049,13 @@ async function loadRoomOptions() {
 }
 
 async function loadCandidateMice() {
+  const loadId = ++candidateLoadId
   syncingCandidateSelection = true
   candidateMiceRaw.value = []
-  if (!processForm.strain || !processForm.source_room) {
+  if (!processForm.source_room) {
+    candidateLoading.value = false
     await nextTick()
-    syncingCandidateSelection = false
+    if (loadId === candidateLoadId) syncingCandidateSelection = false
     return
   }
 
@@ -1039,13 +1067,26 @@ async function loadCandidateMice() {
       in_cage: true,
       room: processForm.source_room
     }
-    if (!isAnyStrainRequest(processForm.strain)) params.strain = processForm.strain
-    const [res, assigned] = await Promise.all([
-      miceApi.listMice(params),
+    if (candidateFilters.strain) params.strain = candidateFilters.strain
+    // 不限品系时可能超过一页，获取完整候选集后再按性别、周龄和关键词筛选。
+    const loadAvailableMice = async () => {
+      const mice = []
+      let res
+      do {
+        res = await miceApi.listMice(params)
+        if (loadId !== candidateLoadId) return []
+        mice.push(...res.items)
+        params.page += 1
+      } while (res.items.length && mice.length < res.total)
+      return mice
+    }
+    const [mice, assigned] = await Promise.all([
+      loadAvailableMice(),
       transferRequestsApi.getAssignedMice(currentReq.value.id)
     ])
+    if (loadId !== candidateLoadId) return
     const currentCodes = new Set(parseMouseCodes(processForm.mouse_codes))
-    const available = res.items.filter(mouse => {
+    const available = mice.filter(mouse => {
       if (!mouse.cage_id || mouse.status === '出笼') return false
       const unavailable = ['已领用', '死亡'].includes(mouse.status)
       return (!mouse.owner_id && !mouse.owner_name && !unavailable) || currentCodes.has(mouse.mouse_code)
@@ -1053,10 +1094,12 @@ async function loadCandidateMice() {
     candidateMiceRaw.value = [...new Map([...available, ...assigned].map(mouse => [mouse.id, mouse])).values()]
     await syncCandidateSelectionFromCodes()
   } catch (e) {
-    ElMessage.error('加载候选小鼠失败')
+    if (loadId === candidateLoadId) ElMessage.error('加载候选小鼠失败')
   } finally {
-    candidateLoading.value = false
-    syncingCandidateSelection = false
+    if (loadId === candidateLoadId) {
+      candidateLoading.value = false
+      syncingCandidateSelection = false
+    }
   }
 }
 
@@ -1190,6 +1233,7 @@ async function openProcessDialog(row) {
     mouse_gender: row.mouse_gender || 'M',
     feedback: row.feedback || ''
   })
+  resetCandidateStrain()
   candidateFilters.gender = inferRequestedGender(row.age_gender_req)
   candidateFilters.ageOperator = inferRequestedAgeOperator(row.age_gender_req)
   candidateFilters.ageWeeks = inferRequestedAgeWeeks(row.age_gender_req)
