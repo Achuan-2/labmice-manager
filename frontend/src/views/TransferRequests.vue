@@ -255,14 +255,14 @@
           </template>
         </el-table-column>
 
-        <el-table-column prop="feedback" label="反馈" min-width="140">
-          <template #default="{ row }">
-            <span class="text-xs text-gray-600 whitespace-pre-wrap">{{ row.feedback || '-' }}</span>
-          </template>
-        </el-table-column>
         <el-table-column prop="notes" label="备注" min-width="140">
           <template #default="{ row }">
             <span class="text-xs text-gray-600 whitespace-pre-wrap">{{ row.notes || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="feedback" label="反馈" min-width="140">
+          <template #default="{ row }">
+            <span class="text-xs text-gray-600 whitespace-pre-wrap">{{ row.feedback || '-' }}</span>
           </template>
         </el-table-column>
 
