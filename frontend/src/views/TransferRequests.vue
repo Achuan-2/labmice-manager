@@ -1259,13 +1259,17 @@ async function submitProcess() {
     ElMessage.warning('请选择或输入小鼠品系')
     return
   }
-  if (processForm.status === '已完成' && parseMouseCodes(processForm.mouse_codes).length === 0) {
+  const hasAssignedMice = parseMouseCodes(processForm.mouse_codes).length > 0
+  if (processForm.status === '已完成' && !hasAssignedMice) {
     ElMessage.warning('完成转鼠前，请勾选候选小鼠或直接输入小鼠编号')
     return
   }
   processing.value = true
   try {
-    await transferRequestsApi.processRequest(currentReq.value.id, processForm)
+    await transferRequestsApi.processRequest(currentReq.value.id, {
+      ...processForm,
+      status: processForm.status === '进行中' && !hasAssignedMice ? '申请中' : processForm.status
+    })
     ElMessage.success('转鼠需求已成功审批处理！')
     showProcessDialog.value = false
     loadRequests()

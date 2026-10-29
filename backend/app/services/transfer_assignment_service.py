@@ -43,6 +43,8 @@ def reconcile_assignments(db, req, updates, operator):
         next_status = updates["status"] = "已完成"
 
     codes = parse_codes(updates.get("mouse_codes", req.mouse_codes))
+    if next_status == "进行中" and not codes:
+        next_status = updates["status"] = "申请中"
     if next_status == "已完成" and not codes:
         raise HTTPException(400, "完成转鼠前，请至少选择或输入一个小鼠编号")
     desired_order = codes if next_status in ASSIGNED_STATUSES else []

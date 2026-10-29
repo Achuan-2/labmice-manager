@@ -155,11 +155,12 @@ class TransferAssignmentTests(unittest.TestCase):
             self.assertEqual(mouse.cage_id, self.original_cages[mouse.mouse_code])
             self.assertEqual((mouse.status, mouse.owner_name), ("已领用", "领取人甲"))
 
-    def test_in_progress_allows_feedback_without_assigned_mice(self):
+    def test_feedback_without_assigned_mice_keeps_application_pending(self):
         self.save(status="进行中", mouse_codes="", feedback="暂时没有合适的小鼠")
         self.assertEqual((self.req.status, self.req.feedback, self.req.mouse_codes),
-                         ("进行中", "暂时没有合适的小鼠", ""))
+                         ("申请中", "暂时没有合适的小鼠", ""))
         self.save(feedback="等待下一批小鼠")
+        self.assertEqual(self.req.status, "申请中")
         self.assertEqual(self.req.feedback, "等待下一批小鼠")
         self.assertEqual(self.db.query(TransferRequestAssignment).count(), 0)
         self.assertEqual(self.db.query(TransferLog).count(), 0)
@@ -167,6 +168,12 @@ class TransferAssignmentTests(unittest.TestCase):
         for mouse in self.mice:
             self.assertEqual((mouse.status, mouse.cage_id, mouse.owner_name),
                              ("在笼", self.original_cages[mouse.mouse_code], None))
+
+    def test_existing_in_progress_request_without_mice_returns_to_pending(self):
+        self.req.status = "进行中"
+        self.db.commit()
+        self.save(feedback="等待可用小鼠")
+        self.assertEqual((self.req.status, self.req.feedback), ("申请中", "等待可用小鼠"))
 
     def test_completion_still_requires_a_selected_mouse(self):
         with self.assertRaises(HTTPException) as error:
@@ -178,7 +185,7 @@ class TransferAssignmentTests(unittest.TestCase):
     def test_removing_all_staged_mice_allows_feedback_and_restores_mice(self):
         self.stage()
         self.save(mouse_codes="", feedback="重新安排小鼠")
-        self.assertEqual((self.req.status, self.req.feedback), ("进行中", "重新安排小鼠"))
+        self.assertEqual((self.req.status, self.req.feedback), ("申请中", "重新安排小鼠"))
         self.assertEqual(self.db.query(TransferRequestAssignment).count(), 0)
         for mouse in self.mice[:2]:
             self.assertEqual((mouse.status, mouse.cage_id, mouse.owner_name),
