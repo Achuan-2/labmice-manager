@@ -72,6 +72,7 @@ def create_transfer_request(
         mouse_codes=data.mouse_codes,
         status="申请中",
         feedback=data.feedback,
+        notes=data.notes,
         handler=current_user.display_name or current_user.username
     )
     db.add(req)

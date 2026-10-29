@@ -35,7 +35,7 @@ class TransferRequestPermissionTests(unittest.TestCase):
         self.client = TestClient(app)
         self.fields = {
             "demander": "需求者", "strain": "测试品系", "age_gender_req": "成年/雄鼠",
-            "target_room": "东五", "cage_count": 2, "requested_mouse_count": 7, "feedback": "原备注",
+            "target_room": "东五", "cage_count": 2, "requested_mouse_count": 7, "notes": "原备注",
         }
         response = self.client.post("/api/transfer-requests", json=self.fields)
         self.assertEqual(response.status_code, 200, response.text)
@@ -51,14 +51,15 @@ class TransferRequestPermissionTests(unittest.TestCase):
 
     def test_guest_can_edit_own_pending_application(self):
         response = self.edit(demander=" 新需求者 ", strain=" 新品系 ", target_room=" 东四 ",
-                             cage_count=3, requested_mouse_count=10, age_gender_req="幼鼠/雌鼠", feedback="新备注")
+                             cage_count=3, requested_mouse_count=10, age_gender_req="幼鼠/雌鼠", notes="新备注")
         self.assertEqual(response.status_code, 200, response.text)
         edited = response.json()
         self.assertEqual(edited["created_by_username"], "guest-a")
         self.assertEqual((edited["demander"], edited["strain"], edited["target_room"]), ("新需求者", "新品系", "东四"))
         self.assertEqual((edited["cage_count"], edited["requested_mouse_count"]), (3, 10))
         self.assertEqual((edited["status"], edited["handler"]), ("申请中", "访客甲"))
-        self.assertEqual(edited["feedback"], "新备注")
+        self.assertEqual(edited["notes"], "新备注")
+        self.assertIsNone(edited["feedback"])
         self.assertEqual(edited["age_gender_req"], "幼鼠/雌鼠")
         self.assertIsNone(edited["mouse_codes"])
         self.assertEqual(self.client.get("/api/transfer-requests").json()[0], edited)
@@ -73,7 +74,7 @@ class TransferRequestPermissionTests(unittest.TestCase):
         self.current_user = self.other_guest
         self.assertEqual(self.edit().status_code, 403)
         self.assertEqual(self.client.delete(self.url).status_code, 403)
-        self.assertEqual(self.client.get("/api/transfer-requests").json()[0]["feedback"], "原备注")
+        self.assertEqual(self.client.get("/api/transfer-requests").json()[0]["notes"], "原备注")
 
     def test_guest_cannot_modify_processed_or_cancelled_requests(self):
         for status in ("进行中", "已完成", "已转", "取消"):
@@ -86,7 +87,7 @@ class TransferRequestPermissionTests(unittest.TestCase):
 
     def test_guest_cannot_change_approval_or_ownership_fields(self):
         for field, value in (("status", "已完成"), ("mouse_codes", "M001"), ("source_room", "东四"),
-                             ("handler", "管理员"), ("created_by_username", "guest-b")):
+                             ("handler", "管理员"), ("created_by_username", "guest-b"), ("feedback", "伪造反馈")):
             with self.subTest(field=field):
                 self.assertEqual(self.edit(**{field: value}).status_code, 422)
                 self.assertEqual(self.client.put(self.url, json={field: value}).status_code, 403)

@@ -71,7 +71,7 @@
     <!-- Pending Transfer Requests -->
     <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
       <div class="flex items-center justify-between mb-4">
-        <span class="font-bold text-gray-800 text-base">📋 未处理的转鼠需求及反馈</span>
+        <span class="font-bold text-gray-800 text-base">📋 未处理的转鼠需求</span>
         <el-button link type="primary" @click="$router.push('/transfer-requests')">查看全部需求 →</el-button>
       </div>
       <el-table
@@ -116,9 +116,9 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="feedback" label="反馈" min-width="160">
+        <el-table-column prop="notes" label="备注" min-width="160">
           <template #default="{ row }">
-            <span class="text-xs text-gray-600">{{ row.feedback || '暂无反馈' }}</span>
+            <span class="text-xs text-gray-600 whitespace-pre-wrap">{{ row.notes || '-' }}</span>
           </template>
         </el-table-column>
         <el-table-column v-if="authStore.isAdmin" label="操作" width="110" fixed="right">

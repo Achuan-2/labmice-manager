@@ -80,13 +80,15 @@ def migrate_mouse_genotyping_status(db_engine=engine):
 
 
 def migrate_transfer_request_fields():
-    """Keep existing requests without a specified mouse quantity unset."""
+    """Add request fields without reinterpreting existing mixed feedback text."""
     with engine.begin() as connection:
         columns = connection.exec_driver_sql("PRAGMA table_info(transfer_requests)").fetchall()
         if columns and not any(column[1] == "requested_mouse_count" for column in columns):
             connection.exec_driver_sql("ALTER TABLE transfer_requests ADD COLUMN requested_mouse_count INTEGER")
         if columns and not any(column[1] == "created_by_username" for column in columns):
             connection.exec_driver_sql("ALTER TABLE transfer_requests ADD COLUMN created_by_username VARCHAR(64)")
+        if columns and not any(column[1] == "notes" for column in columns):
+            connection.exec_driver_sql("ALTER TABLE transfer_requests ADD COLUMN notes TEXT")
 
 
 def migrate_todo_fields():

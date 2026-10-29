@@ -255,9 +255,14 @@
           </template>
         </el-table-column>
 
-        <el-table-column prop="feedback" label="反馈与备注" min-width="140">
+        <el-table-column prop="feedback" label="反馈" min-width="140">
           <template #default="{ row }">
-            <span class="text-xs text-gray-600">{{ row.feedback || '-' }}</span>
+            <span class="text-xs text-gray-600 whitespace-pre-wrap">{{ row.feedback || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="notes" label="备注" min-width="140">
+          <template #default="{ row }">
+            <span class="text-xs text-gray-600 whitespace-pre-wrap">{{ row.notes || '-' }}</span>
           </template>
         </el-table-column>
 
@@ -369,7 +374,7 @@
           <span class="text-xs text-gray-500 ml-2">只</span>
         </el-form-item>
         <el-form-item label="申请说明/备注">
-          <el-input v-model="submitForm.feedback" type="textarea" :rows="2" placeholder="实验安排或特殊要求" />
+          <el-input v-model="submitForm.notes" type="textarea" :rows="2" placeholder="实验安排或特殊要求" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -416,6 +421,7 @@
           <div>需求者：<b>{{ currentReq?.demander }}</b> (申请品系: <b>{{ currentReq?.strain }}</b>)</div>
           <div>要求：{{ currentReq?.age_gender_req }} | 转入鼠房: {{ currentReq?.target_room }}</div>
           <div>申请数量：{{ currentReq?.cage_count || 1 }} 笼 | 小鼠数量：{{ currentReq?.requested_mouse_count == null ? '未填写' : `${currentReq.requested_mouse_count} 只` }}</div>
+          <div v-if="currentReq?.notes" class="whitespace-pre-wrap">备注：{{ currentReq.notes }}</div>
         </div>
 
         <el-form-item label="审核处理状态" required>
@@ -786,7 +792,7 @@ const submitForm = reactive({
   target_room: '东五',
   cage_count: 1,
   requested_mouse_count: null,
-  feedback: ''
+  notes: ''
 })
 
 const submitRules = {
@@ -1165,7 +1171,7 @@ function openSubmitDialog() {
     target_room: transferRoomOptions.value[0] || '',
     cage_count: 1,
     requested_mouse_count: null,
-    feedback: ''
+    notes: ''
   })
   if (submitFormRef.value) {
     submitFormRef.value.clearValidate()
@@ -1189,7 +1195,7 @@ function openEditDialog(row) {
     target_room: row.target_room || '',
     cage_count: row.cage_count || 1,
     requested_mouse_count: row.requested_mouse_count ?? null,
-    feedback: row.feedback || ''
+    notes: row.notes || ''
   })
   submitFormRef.value?.clearValidate()
   showSubmitDialog.value = true

@@ -88,6 +88,35 @@ class TransferRequestQuantityTests(unittest.TestCase):
                 self.assertEqual(response.json()["requested_mouse_count"], quantity)
                 self.assertEqual(response.json()["cage_count"], 2)
 
+    def test_application_notes_survive_feedback_and_are_visible_in_dashboard(self):
+        response = self.submit(notes="实验安排\n需要雄鼠")
+        self.assertEqual(response.status_code, 200, response.text)
+        request_id = response.json()["id"]
+        self.assertIsNone(response.json()["feedback"])
+        processed = self.client.put(f"/api/transfer-requests/{request_id}", json={
+            "feedback": "正在安排小鼠",
+        })
+        self.assertEqual(processed.status_code, 200, processed.text)
+        self.assertEqual(processed.json()["notes"], "实验安排\n需要雄鼠")
+        self.assertEqual(processed.json()["feedback"], "正在安排小鼠")
+        edit = self.client.put(f"/api/transfer-requests/{request_id}/application", json={
+            "demander": "测试需求者", "strain": "测试品系", "target_room": "东五",
+            "notes": "更新后的实验安排",
+        })
+        self.assertEqual(edit.status_code, 200, edit.text)
+        for row in (
+            edit.json(),
+            self.client.get("/api/transfer-requests").json()[0],
+            self.client.get("/api/stats/dashboard").json()["pending_requests"][0],
+        ):
+            self.assertEqual(row["feedback"], "正在安排小鼠")
+            self.assertEqual(row["notes"], "更新后的实验安排")
+
+        cleared = self.client.put(f"/api/transfer-requests/{request_id}", json={"feedback": None})
+        self.assertEqual(cleared.status_code, 200, cleared.text)
+        self.assertIsNone(cleared.json()["feedback"])
+        self.assertEqual(cleared.json()["notes"], "更新后的实验安排")
+
     def test_requested_quantity_survives_assignment_and_completion(self):
         request_id = self.submit(requested_mouse_count=7).json()["id"]
         with Session(self.engine) as db:
@@ -113,17 +142,17 @@ class TransferRequestQuantityMigrationTests(unittest.TestCase):
         try:
             with engine.begin() as connection:
                 connection.exec_driver_sql(
-                    "CREATE TABLE transfer_requests (id INTEGER PRIMARY KEY, demander TEXT, cage_count INTEGER)"
+                    "CREATE TABLE transfer_requests (id INTEGER PRIMARY KEY, demander TEXT, cage_count INTEGER, feedback TEXT)"
                 )
-                connection.exec_driver_sql("INSERT INTO transfer_requests VALUES (1, '原需求者', 2)")
+                connection.exec_driver_sql("INSERT INTO transfer_requests VALUES (1, '原需求者', 2, '旧反馈或备注')")
             with patch("backend.app.database.engine", engine):
                 migrate_transfer_request_fields()
                 migrate_transfer_request_fields()
             with engine.connect() as connection:
                 row = connection.exec_driver_sql(
-                    "SELECT id, demander, cage_count, requested_mouse_count, created_by_username FROM transfer_requests"
+                    "SELECT id, demander, cage_count, requested_mouse_count, created_by_username, feedback, notes FROM transfer_requests"
                 ).one()
-                self.assertEqual(tuple(row), (1, "原需求者", 2, None, None))
+                self.assertEqual(tuple(row), (1, "原需求者", 2, None, None, "旧反馈或备注", None))
         finally:
             engine.dispose()
 

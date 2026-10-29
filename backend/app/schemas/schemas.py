@@ -362,6 +362,7 @@ class TransferRequestBase(BaseModel):
     mouse_codes: Optional[str] = None
     status: Optional[str] = "申请中"
     feedback: Optional[str] = None
+    notes: Optional[str] = None
 
 class TransferRequestCreate(TransferRequestBase):
     pass
@@ -376,7 +377,7 @@ class TransferRequestEdit(BaseModel):
     target_room: str = Field(min_length=1, max_length=64)
     cage_count: int = Field(default=1, ge=1, le=10, strict=True)
     requested_mouse_count: Optional[int] = Field(default=None, ge=1, strict=True)
-    feedback: Optional[str] = None
+    notes: Optional[str] = None
 
 class TransferRequestUpdate(BaseModel):
     demander: Optional[str] = None
