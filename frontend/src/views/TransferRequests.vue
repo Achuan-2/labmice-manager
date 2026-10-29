@@ -445,6 +445,10 @@
           </el-select>
         </el-form-item>
 
+        <el-form-item label="备注">
+          <el-input v-model="processForm.notes" type="textarea" :rows="2" placeholder="实验安排或特殊要求" />
+        </el-form-item>
+
         <el-form-item label="转出鼠房">
           <el-select
             v-model="processForm.source_room"
@@ -589,10 +593,6 @@
             <el-radio value="F">雌鼠 (F)</el-radio>
             <el-radio value="M/F">混合 (M/F)</el-radio>
           </el-radio-group>
-        </el-form-item>
-
-        <el-form-item label="备注">
-          <el-input v-model="processForm.notes" type="textarea" :rows="2" placeholder="实验安排或特殊要求" />
         </el-form-item>
 
         <el-form-item label="处理反馈意见">
