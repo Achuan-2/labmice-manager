@@ -415,7 +415,12 @@
     </el-dialog>
 
     <!-- Admin Process Request Dialog -->
-    <el-dialog v-model="showProcessDialog" :title="isCompletedStatus(currentReq?.status) ? '查看转鼠申请' : '审批与处理转鼠申请'" width="min(960px, 94vw)">
+    <el-dialog
+      v-model="showProcessDialog"
+      :title="isCompletedStatus(currentReq?.status) ? '查看转鼠申请' : '审批与处理转鼠申请'"
+      width="min(960px, 94vw)"
+      top="3vh"
+    >
       <el-form :model="processForm" label-width="125px">
         <div class="bg-gray-50 p-3 rounded-lg text-xs mb-4 text-gray-700">
           <div>需求者：<b>{{ currentReq?.demander }}</b> (申请品系: <b>{{ currentReq?.strain }}</b>)</div>
