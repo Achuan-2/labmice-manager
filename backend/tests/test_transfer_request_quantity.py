@@ -117,6 +117,19 @@ class TransferRequestQuantityTests(unittest.TestCase):
         self.assertIsNone(cleared.json()["feedback"])
         self.assertEqual(cleared.json()["notes"], "更新后的实验安排")
 
+    def test_admin_can_update_and_clear_notes_without_changing_feedback(self):
+        created = self.submit(notes="原申请备注", feedback="原处理反馈")
+        self.assertEqual(created.status_code, 200, created.text)
+        request_id = created.json()["id"]
+        for notes in ("审批补充备注", "", None):
+            with self.subTest(notes=notes):
+                response = self.client.put(f"/api/transfer-requests/{request_id}", json={"notes": notes})
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json()["notes"], notes)
+                self.assertEqual(response.json()["feedback"], "原处理反馈")
+                pending = self.client.get("/api/stats/dashboard").json()["pending_requests"][0]
+                self.assertEqual(pending["notes"], notes)
+
     def test_requested_quantity_survives_assignment_and_completion(self):
         request_id = self.submit(requested_mouse_count=7).json()["id"]
         with Session(self.engine) as db:

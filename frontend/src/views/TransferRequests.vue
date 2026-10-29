@@ -421,7 +421,6 @@
           <div>需求者：<b>{{ currentReq?.demander }}</b> (申请品系: <b>{{ currentReq?.strain }}</b>)</div>
           <div>要求：{{ currentReq?.age_gender_req }} | 转入鼠房: {{ currentReq?.target_room }}</div>
           <div>申请数量：{{ currentReq?.cage_count || 1 }} 笼 | 小鼠数量：{{ currentReq?.requested_mouse_count == null ? '未填写' : `${currentReq.requested_mouse_count} 只` }}</div>
-          <div v-if="currentReq?.notes" class="whitespace-pre-wrap">备注：{{ currentReq.notes }}</div>
         </div>
 
         <el-form-item label="审核处理状态" required>
@@ -590,6 +589,10 @@
             <el-radio value="F">雌鼠 (F)</el-radio>
             <el-radio value="M/F">混合 (M/F)</el-radio>
           </el-radio-group>
+        </el-form-item>
+
+        <el-form-item label="备注">
+          <el-input v-model="processForm.notes" type="textarea" :rows="2" placeholder="实验安排或特殊要求" />
         </el-form-item>
 
         <el-form-item label="处理反馈意见">
@@ -819,6 +822,7 @@ const processForm = reactive({
   source_room: '枫林',
   mouse_codes: '',
   mouse_gender: 'M',
+  notes: '',
   feedback: ''
 })
 const candidateTableRef = ref(null)
@@ -1237,6 +1241,7 @@ async function openProcessDialog(row) {
     source_room: roomOptions.value.includes(savedSourceRoom) ? savedSourceRoom : (roomOptions.value[0] || ''),
     mouse_codes: row.mouse_codes || '',
     mouse_gender: row.mouse_gender || 'M',
+    notes: row.notes || '',
     feedback: row.feedback || ''
   })
   resetCandidateStrain()

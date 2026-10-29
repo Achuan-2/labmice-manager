@@ -392,6 +392,7 @@ class TransferRequestUpdate(BaseModel):
     mouse_codes: Optional[str] = None
     status: Optional[str] = None
     feedback: Optional[str] = None
+    notes: Optional[str] = None
     handler: Optional[str] = None
 
 class TransferRequestResponse(TransferRequestBase):
