@@ -1259,8 +1259,8 @@ async function submitProcess() {
     ElMessage.warning('请选择或输入小鼠品系')
     return
   }
-  if (['进行中', '已完成'].includes(processForm.status) && parseMouseCodes(processForm.mouse_codes).length === 0) {
-    ElMessage.warning('请勾选候选小鼠或直接输入小鼠编号')
+  if (processForm.status === '已完成' && parseMouseCodes(processForm.mouse_codes).length === 0) {
+    ElMessage.warning('完成转鼠前，请勾选候选小鼠或直接输入小鼠编号')
     return
   }
   processing.value = true
